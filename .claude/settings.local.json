@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go build *)",
+      "Bash(go vet *)",
+      "Bash(go test *)",
+      "Bash(forge build *)",
+      "Bash(solc --bin /home/ids/projects/opensea-buyer/contracts/ArbitrageExecutor.sol)",
+      "Bash(forge config *)",
+      "Bash(timeout 15 forge install foundry-rs/forge-std --no-commit)",
+      "Bash(forge test *)",
+      "Bash(python3 *)",
+      "Bash(cast wallet *)",
+      "Bash(head -388 /home/ids/projects/opensea-buyer/test/ArbitrageExecutor.fork.t.sol)",
+      "Bash(cat)",
+      "Bash(cp /tmp/new_fork.sol /home/ids/projects/opensea-buyer/test/ArbitrageExecutor.fork.t.sol)",
+      "Read(//root/**)",
+      "Bash(go env *)",
+      "Bash(cp internal/adapter/evm/evm.go /tmp/evm.go.bak)",
+      "Bash(cp /tmp/evm.go.bak internal/adapter/evm/evm.go)",
+      "Bash(cast 4byte *)",
+      "Bash(go run *)",
+      "Bash(cast rpc *)",
+      "Bash(forge create *)",
+      "Bash(cast call *)",
+      "Bash(cast receipt *)",
+      "Bash(cast balance *)",
+      "Bash(cast run *)",
+      "Bash(cast codesize *)",
+      "Bash(forge clean *)",
+      "Bash(forge verify-contract *)",
+      "Bash(xargs -I{} echo {})",
+      "Bash(awk 'NR==198,0' /home/ids/projects/opensea-buyer/test/ArbitrageExecutor.t.sol)"
+    ]
+  }
+}
