@@ -1,17 +1,21 @@
 package domain
 
+import "math/big"
+
 type CandanateEVM struct {
-	NFTID            string `json:"nft_id"`
-	Slug             string `json:"slug"`
-	Contract         string `json:"contract"`
-	Identifier       string `json:"identifier"`
-	ValueListing     string `json:"value_listing"`
-	ValueOffer       string `json:"value_offer"`
-	OrderHashListing string `json:"order_hash_listing"`
-	OrderHashOffer   string `json:"order_hash_offer"`
-	MakerAddress     string `json:"maker_address"`
-	Chain            string `json:"chain"`
-	EventTimestamL   string `json:"event_timestamp"`
+	NFTID            string   `json:"nft_id"`
+	Slug             string   `json:"slug"`
+	Contract         string   `json:"contract"`
+	Identifier       string   `json:"identifier"`
+	ValueListing     string   `json:"value_listing"`
+	ValueOffer       string   `json:"value_offer"`
+	Profit           *big.Int `json:"profit"`
+	BuilderTip       *big.Int `json:"builder_tip"`
+	OrderHashListing string   `json:"order_hash_listing"`
+	OrderHashOffer   string   `json:"order_hash_offer"`
+	MakerAddress     string   `json:"maker_address"`
+	Chain            string   `json:"chain"`
+	EventTimestamL   string   `json:"event_timestamp"`
 }
 
 func CandidateFromListing(l *StreamEvent, o *OfferList) *CandanateEVM {
@@ -39,7 +43,6 @@ func CandidateFromOffer(o *StreamEvent, l *OfferList) *CandanateEVM {
 		Contract:         l.Asset.Contract,
 		Identifier:       l.Asset.Identifier,
 		ValueListing:     l.Price.Value,
-		ValueOffer:       o.Payload.BasePrice,
 		OrderHashListing: l.OrderHash,
 		OrderHashOffer:   o.Payload.OrderHash,
 		MakerAddress:     l.ProtocolData.Parameters.Offerer,

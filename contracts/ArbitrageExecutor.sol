@@ -46,7 +46,13 @@ contract ArbitrageExecutor {
     address public immutable owner;
     address public immutable weth;
 
+    // Minimum WETH balance _payoutWETH requires before sweeping; below it,
+    // proceeds accumulate on the contract instead of being swept after every
+    // single trade. Defaults to 0, which sweeps on any nonzero balance.
     uint256 public amountForWithdrawal;
+
+    // When true, _payoutWETH unwraps the balance to native ETH before sending
+    // it to the owner, instead of transferring WETH directly.
     bool public payoutAsEth;
  
     struct Call {

@@ -94,11 +94,7 @@ func (c *Filter) CheckMinWei(value *big.Int, operType OperationType) bool {
 
 func (c *Filter) ChoseOffer(ctx context.Context, offers []*OfferList,
 	valueBig *big.Int, contract string,
-) (*OfferList, *big.Int) {
-	var (
-		chosen      *OfferList
-		chosenValue *big.Int
-	)
+) (chosen *OfferList, chosenValue, chosenProfit *big.Int) {
 
 	for _, o := range offers {
 		if o.Asset.Contract != contract {
@@ -110,30 +106,44 @@ func (c *Filter) ChoseOffer(ctx context.Context, offers []*OfferList,
 			continue
 		}
 
-		if valueOfferBig.Cmp(valueBig) <= 0 || new(big.Int).Sub(valueOfferBig, valueBig).Cmp(c.minProfitWei) < 0 {
+		if valueOfferBig.Cmp(valueBig) <= 0 {
+			continue
+		}
+
+		profitBig := new(big.Int).Sub(valueOfferBig, valueBig)
+		if profitBig.Cmp(c.minProfitWei) < 0 {
 			continue
 		}
 
 		if chosen == nil || valueOfferBig.Cmp(chosenValue) > 0 {
 			chosen = o
 			chosenValue = valueOfferBig
+			chosenProfit = profitBig
 		}
 	}
 
-	return chosen, chosenValue
+	return
 }
 
-func (c *Filter) CheckChosenListing(ctx context.Context, l *OfferList, valueBig *big.Int, contract string) bool {
+func (c *Filter) CheckChosenListing(ctx context.Context, l *OfferList, valueOfferBig *big.Int, contract string) *big.Int {
 	if l.Asset.Contract != contract {
-		return false
+		return new(big.Int)
 	}
 
 	valueListingBig, err := parse.ParseBigErr(l.Price.Value)
 	if err != nil {
-		return false
+		return new(big.Int)
 	}
 
-	return c.CompareWith(valueBig, valueListingBig)
+	if valueListingBig.Cmp(valueOfferBig) > 0 {
+		return new(big.Int)
+	}
+
+	profit := new(big.Int).Sub(valueOfferBig, valueListingBig)
+	if profit.Cmp(c.minProfitWei) < 0 {
+		return new(big.Int)
+	}
+	return profit
 }
 
 func (c *Filter) CompareWith(valueBig, valueMin *big.Int) bool {

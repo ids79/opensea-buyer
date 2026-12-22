@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/status"
 )
@@ -23,6 +24,7 @@ func Interceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handl
 	event.
 		Str("code", status.Code(err).String()).
 		Str("grpc_method", info.FullMethod).
+		Str("trace_id", trace.SpanContextFromContext(ctx).TraceID().String()).
 		Send()
 
 	return resp, err

@@ -27,17 +27,17 @@ import (
 const fulfillmentEndpoint = "https://api.opensea.io/api/v2"
 
 type Config struct {
-	OpenseaAPIKeys     []string      `envconfig:"OPENSEA_API_KEYS"  required:"true"`
+	OpenseaAPIKeys     []string      `envconfig:"OPENSEA_API_KEYS"     required:"true"`
 	FulfillmentAPIKeys [2]string     `envconfig:"FULFILLMENT_API_KEYS" required:"true"`
 	UserAgent          string        `envconfig:"USER_AGENT"`
-	Timeout            time.Duration `default:"6s"                 envconfig:"REQUEST_TIMEOUT"`
-	ProtocolAddress    string        `envconfig:"PROTOCOL_ADDRESS" required:"true"`
+	Timeout            time.Duration `default:"6s"                     envconfig:"REQUEST_TIMEOUT"`
+	ProtocolAddress    string        `envconfig:"PROTOCOL_ADDRESS"     required:"true"`
 }
 
 type Client struct {
 	http               *http.Client
 	openseaAPIKeys     []string
-	surClient          atomic.Int32
+	surClient          atomic.Int64
 	fulfillmentAPIKeys [2]string
 	protocolAddress    common.Address
 	userAgent          string
@@ -249,7 +249,7 @@ func (c *Client) FulfillListing(ctx context.Context, candidate *domain.Candanate
 
 	var out FulfillmentResponse
 
-	err := c.post(ctx, "/listings/fulfillment_data", listingBody, &out)
+	err := c.post(ctx, "/listings/fulfillment_data", listingBody, &out, c.fulfillmentAPIKeys[0])
 	if err != nil {
 		return domain.BuyTransaction{}, fmt.Errorf("buy fulfillment: %w", err)
 	}
@@ -282,7 +282,7 @@ func (c *Client) FulfillOffer(ctx context.Context, candidate *domain.CandanateEV
 
 	var sellFD FulfillmentResponse
 
-	err := c.post(ctx, "/offers/fulfillment_data", offerBody, &sellFD)
+	err := c.post(ctx, "/offers/fulfillment_data", offerBody, &sellFD, c.fulfillmentAPIKeys[1])
 	if err != nil {
 		return domain.SellTransaction{}, fmt.Errorf("sell fulfillment: %w", err)
 	}
@@ -318,7 +318,7 @@ func (c *Client) FulfillOffer(ctx context.Context, candidate *domain.CandanateEV
 	}, nil
 }
 
-func (c *Client) post(ctx context.Context, path string, body, out any) error {
+func (c *Client) post(ctx context.Context, path string, body, out any, apiKey string) error {
 	b, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("marshal body: %w", err)
@@ -328,8 +328,10 @@ func (c *Client) post(ctx context.Context, path string, body, out any) error {
 	if err != nil {
 		return err
 	}
-
-	req.Header.Set("X-Api-Key", c.getCurAPIKey())
+	if apiKey == "" {
+		apiKey = c.getCurAPIKey()
+	}
+	req.Header.Set("X-Api-Key", apiKey)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", c.userAgent)
@@ -423,22 +425,29 @@ func getSellNFT(tx TransactionJSON) (uint8, common.Address, *big.Int, error) {
 		consideration = tx.InputData.Orders[0].Parameters.Consideration
 	}
 
-	return getConsideration(consideration)
+	return getConsideration(consideration, tx.InputData.CriteriaResolvers)
 }
 
-func getConsideration(consideration []ConsiderationJSON) (uint8, common.Address, *big.Int, error) {
-	for _, x := range consideration {
+func getConsideration(
+	consideration []ConsiderationJSON, resolvers []CriteriaResolverJSON,
+) (uint8, common.Address, *big.Int, error) {
+	for i, x := range consideration {
 		if x.ItemType != 2 && x.ItemType != 3 && x.ItemType != 4 && x.ItemType != 5 {
 			continue
+		}
+
+		if x.ItemType == 4 || x.ItemType == 5 {
+			id, err := resolveCriteriaIdentifier(resolvers, i)
+			if err != nil {
+				return 0, common.Address{}, nil, err
+			}
+
+			return x.ItemType - 2, common.HexToAddress(x.Token), id, nil
 		}
 
 		id, err := parse.ParseBigErr(string(x.IdentifierOrCriteria))
 		if err != nil {
 			return 0, common.Address{}, nil, fmt.Errorf("parse identifier: %w", err)
-		}
-
-		if x.ItemType == 4 || x.ItemType == 5 {
-			return x.ItemType - 2, common.HexToAddress(x.Token), id, nil
 		}
 
 		return x.ItemType, common.HexToAddress(x.Token), id, nil
@@ -447,10 +456,50 @@ func getConsideration(consideration []ConsiderationJSON) (uint8, common.Address,
 	return 0, common.Address{}, nil, errors.New("has no ERC721/ERC1155 NFT consideration")
 }
 
+// criteriaResolverSideConsideration is Seaport's Side.CONSIDERATION (1), used
+// to tell a CriteriaResolver's "side" field apart from Side.OFFER (0).
+const criteriaResolverSideConsideration = 1
+
+func resolveCriteriaIdentifier(resolvers []CriteriaResolverJSON, itemIndex int) (*big.Int, error) {
+	for _, r := range resolvers {
+		if r.Side != criteriaResolverSideConsideration {
+			continue
+		}
+
+		orderIndex, err := parse.ParseBigErr(string(r.OrderIndex))
+		if err != nil {
+			return nil, fmt.Errorf("parse resolver orderIndex: %w", err)
+		}
+
+		if orderIndex.Sign() != 0 {
+			continue
+		}
+
+		index, err := parse.ParseBigErr(string(r.Index))
+		if err != nil {
+			return nil, fmt.Errorf("parse resolver index: %w", err)
+		}
+
+		if index.Cmp(big.NewInt(int64(itemIndex))) != 0 {
+			continue
+		}
+
+		id, err := parse.ParseBigErr(string(r.Identifier))
+		if err != nil {
+			return nil, fmt.Errorf("parse resolver identifier: %w", err)
+		}
+
+		return id, nil
+	}
+
+	return nil, fmt.Errorf("no criteria resolver for consideration item %d", itemIndex)
+}
+
 func (c *Client) getCurAPIKey() string {
 	cur := c.surClient.Add(1)
-	if cur >= int32(len(c.openseaAPIKeys)) {
+	if cur >= int64(len(c.openseaAPIKeys)) {
 		c.surClient.Store(0)
+
 		cur = 0
 	}
 

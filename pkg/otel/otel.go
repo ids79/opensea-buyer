@@ -19,9 +19,10 @@ import (
 )
 
 type Config struct {
+	Service   string  `envconfig:"OTEL_SERVICE_NAME"`
 	Endpoint  string  `envconfig:"OTEL_ENDPOINT"`
 	Namespace string  `envconfig:"OTEL_NAMESPACE"`
-	Ratio     float64 `default:"1"                envconfig:"OTEL_RATIO"`
+	Ratio     float64 `default:"1"                   envconfig:"OTEL_RATIO"`
 }
 
 var shutdownTracing func(ctx context.Context) error //nolint:gochecknoglobals
@@ -58,7 +59,7 @@ func Init(ctx context.Context, c Config) error {
 		trace.WithBatcher(traceExporter, trace.WithBatchTimeout(time.Second)),
 		trace.WithResource(resource.NewWithAttributes(
 			semconv.SchemaURL,
-			semconv.ServiceNameKey.String("opensea-buyer"),
+			semconv.ServiceNameKey.String(c.Service),
 			semconv.ServiceNamespaceKey.String(c.Namespace),
 			semconv.ServiceInstanceIDKey.String(c.Namespace),
 			semconv.ServiceVersionKey.String(c.Namespace),

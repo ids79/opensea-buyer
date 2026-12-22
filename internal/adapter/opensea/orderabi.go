@@ -238,6 +238,8 @@ func buildFulfillOrderCalldata(ctx context.Context, tx TransactionJSON) ([]byte,
 
 	switch {
 	case strings.Contains(tx.Function, "fulfillAdvancedOrder"):
+		json_pkg.PrintJson(tx)
+
 		data, err = buildFulfillAdvancedOrderCalldata(tx.InputData, tx.InputData.AdvancedOrder)
 		if err != nil {
 			return nil, nil, fmt.Errorf("build fulfillAdvancedOrder calldata: %w", err)

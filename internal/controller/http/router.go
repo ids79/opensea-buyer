@@ -24,6 +24,7 @@ func ProfileRouter(r *chi.Mux, usecases *usecase.Usecases, m *metrics.HTTPServer
 		r.Route("/v1", func(r chi.Router) {
 			r.Get("/about", v1.About)
 			r.Get("/candidates", v1.GetCandidates)
+			r.Get("/operations", v1.GetOperations)
 			r.Post("/check_candidate", v1.CheckCandidate)
 		})
 	})

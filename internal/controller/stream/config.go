@@ -12,7 +12,7 @@ import (
 const DefaultEndpoint = "wss://stream-api.opensea.io/socket/websocket"
 
 type Config struct {
-	StreamAPIKey      string `envconfig:"STREAM_API_KEY"   required:"true"`
+	StreamAPIKey      string `envconfig:"STREAM_API_KEY" required:"true"`
 	MinReconnectDelay time.Duration
 	MaxReconnectDelay time.Duration
 	HeartbeatInterval time.Duration
@@ -45,7 +45,7 @@ func (c Config) defaults() Config {
 	return c
 }
 
-func New(cfg Config, m *metrics.Opensea) *Client {
+func New(cfg Config, m *metrics.Stream) *Client {
 	cfg = cfg.defaults()
 	c := &Client{
 		apiKey:            cfg.StreamAPIKey,

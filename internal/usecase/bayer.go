@@ -74,18 +74,19 @@ func (b *Buyer) BuyByListing(ctx context.Context, l *domain.StreamEvent) error {
 	}
 
 	var (
-		chosen      *domain.OfferList
-		chosenValue *big.Int
+		chosen       *domain.OfferList
+		chosenValue  *big.Int
+		chosenProfit *big.Int
 	)
 	if offer != nil {
-		chosen, chosenValue = b.Filter.ChoseOffer(ctx, []*domain.OfferList{offer}, ValueListingBig, contract)
+		chosen, chosenValue, chosenProfit = b.Filter.ChoseOffer(ctx, []*domain.OfferList{offer}, ValueListingBig, contract)
 	} else {
 		offers, err := b.OS.GetOffers(ctx, l.Payload.Collection.Slug, Identifier, l.Payload.Quantity)
 		if err != nil && !errors.Is(err, domain.ErrBestOfferEmpty) {
 			return fmt.Errorf("get offers: %w", err)
 		}
 
-		chosen, chosenValue = b.Filter.ChoseOffer(ctx, offers, ValueListingBig, contract)
+		chosen, chosenValue, chosenProfit = b.Filter.ChoseOffer(ctx, offers, ValueListingBig, contract)
 	}
 
 	if chosen == nil {
@@ -94,6 +95,8 @@ func (b *Buyer) BuyByListing(ctx context.Context, l *domain.StreamEvent) error {
 
 	candidate := domain.CandidateFromListing(l, chosen)
 	candidate.ValueOffer = chosenValue.String()
+	candidate.Profit = chosenProfit
+	candidate.BuilderTip = b.EVM.GetBuilderTipWei(chosenProfit)
 
 	if candidate.Identifier == "" {
 		candidate.Identifier = Identifier
@@ -124,11 +127,15 @@ func (b *Buyer) BuyByOffer(ctx context.Context, o *domain.StreamEvent) error {
 		}
 	}
 
-	if !b.Filter.CheckChosenListing(ctx, chosen, ValueOfferBig, contract) {
+	profitBig := b.Filter.CheckChosenListing(ctx, chosen, ValueOfferBig, contract)
+	if profitBig == nil || profitBig.Sign() == 0 {
 		return domain.ErrNoProfitableOffer
 	}
 
 	candidate := domain.CandidateFromOffer(o, chosen)
+	candidate.ValueOffer = ValueOfferBig.String()
+	candidate.Profit = profitBig
+	candidate.BuilderTip = b.EVM.GetBuilderTipWei(profitBig)
 
 	return b.BuyForCandidate(ctx, candidate, true)
 }
@@ -145,8 +152,8 @@ func (b *Buyer) BuyForCandidate(ctx context.Context, c *domain.CandanateEVM, blo
 	defer span.End()
 
 	log.Info().Str("trace_id", trace.SpanContextFromContext(ctx).TraceID().String()).
-		Msg(fmt.Sprintf("CANDIDATE slug=%s nft=%s priceL=%s %d priceO=%s %d",
-			c.Slug, c.NFTID,
+		Msg(fmt.Sprintf("CANDIDATE slug=%s nft=%s profit=%s priceL=%s %d priceO=%s %d",
+			c.Slug, c.NFTID, c.Profit.String(),
 			c.ValueListing, len(c.ValueListing),
 			c.ValueOffer, len(c.ValueOffer),
 		))
@@ -179,12 +186,12 @@ func (b *Buyer) BuyForCandidate(ctx context.Context, c *domain.CandanateEVM, blo
 
 	operID := crypto.Keccak256Hash([]byte(c.OrderHashListing + ":" + c.OrderHashOffer + ":" + c.Identifier))
 
-	hash, receipt, err := b.EVM.Execute(ctx, txBuy, txSell, operID)
+	hash, receipt, err := b.EVM.Execute(ctx, txBuy, txSell, operID, c.BuilderTip)
 	if err != nil {
 		return fmt.Errorf("evm execute: %w", err)
 	}
 
-	b.rectipt(ctx, c, hash, receipt)
+	b.rectipt(ctx, c, hash, receipt, c.BuilderTip)
 
 	b.metrics.Duration(now)
 	log.Info().
@@ -221,7 +228,7 @@ func (b *Buyer) saveCandidate(ctx context.Context, c *domain.CandanateEVM) {
 	candidate := domain.NewPostgresCandidate(
 		c.Slug, c.Contract+"/"+c.Identifier,
 		c.OrderHashListing, c.OrderHashOffer,
-		c.ValueListing, c.ValueOffer,
+		c.ValueListing, c.ValueOffer, c.Profit.String(),
 	)
 
 	err := transaction.Wrap(ctx, func(ctx context.Context) error {
@@ -237,11 +244,7 @@ func (b *Buyer) saveCandidate(ctx context.Context, c *domain.CandanateEVM) {
 	}
 }
 
-func (b *Buyer) rectipt(ctx context.Context, c *domain.CandanateEVM, hash common.Hash, receipt *types.Receipt) {
-	// if hash == (common.Hash{}) {
-	// 	return
-	// }
-
+func (b *Buyer) rectipt(ctx context.Context, c *domain.CandanateEVM, hash common.Hash, receipt *types.Receipt, builderTip *big.Int) {
 	if receipt != nil {
 		log.Info().
 			Str("trace_id", trace.SpanContextFromContext(ctx).TraceID().String()).
@@ -252,15 +255,17 @@ func (b *Buyer) rectipt(ctx context.Context, c *domain.CandanateEVM, hash common
 			Msg("BROADCAST tx=" + hash.Hex())
 	}
 
-	go b.saveOperation(ctx, c, receipt)
+	go b.saveOperation(ctx, c, receipt, builderTip)
 }
 
-func (b *Buyer) saveOperation(ctx context.Context, c *domain.CandanateEVM, receipt *types.Receipt) {
+func (b *Buyer) saveOperation(ctx context.Context, c *domain.CandanateEVM, receipt *types.Receipt, builderTip *big.Int) {
 	ctx, span := tracer.Start(ctx, "saveOperation")
 	defer span.End()
 
-	builderTip := big.NewInt(0)
 	gasTotal := big.NewInt(0)
+	if builderTip == nil {
+		builderTip = big.NewInt(0)
+	}
 	hash := ""
 	address := ""
 
@@ -279,10 +284,14 @@ func (b *Buyer) saveOperation(ctx context.Context, c *domain.CandanateEVM, recei
 	}
 
 	profit := new(big.Int).Sub(valueOfferBig, valueListingBig)
-	profit.Sub(profit, valueOfferBig)
+	if builderTip.Sign() > 0 {
+		profit.Sub(profit, builderTip)
+	}
+
 	if receipt != nil {
 		gasTotal = new(big.Int).Mul(receipt.EffectiveGasPrice, new(big.Int).SetUint64(receipt.GasUsed))
 		profit.Sub(profit, gasTotal)
+
 		hash = receipt.TxHash.Hex()
 		address = receipt.ContractAddress.Hex()
 	}

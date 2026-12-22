@@ -9,6 +9,7 @@ option go_package = "opensea-buyer/gen/grpc/buyer_grpc_v1";
 
 service Candidates {
   rpc GetCandidates(GetCandidatesInput) returns (GetCandidatesOutput);
+  rpc GetOperations(GetOperationsInput) returns (GetOperationsOutput);
 }
 
 message GetCandidatesInput {
@@ -30,5 +31,31 @@ message GetCandidatesOutput {
     string hash_o = 6;
     string price_l = 7;
     string price_o = 8;
+    string profit = 9;
+  }
+}
+
+message GetOperationsInput {
+  google.protobuf.Timestamp date = 1;
+  string sort = 2;
+  optional int32 offset = 3;
+  optional int32 limit = 4;
+}
+
+message GetOperationsOutput {
+  repeated Operation operations = 1;
+
+  message Operation {
+    string id = 1;
+    google.type.DateTime created_at = 2;
+    string slug = 3;
+    string nft = 4;
+    string hash = 5;
+    string address = 6;
+    string price_l = 7;
+    string price_o = 8;
+    string builder_tip = 9;
+    string gas_total = 10;
+    string profit = 11;
   }
 }

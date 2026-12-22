@@ -2,9 +2,7 @@ package v1
 
 import (
 	"context"
-	"time"
 
-	"google.golang.org/genproto/googleapis/type/datetime"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -40,13 +38,14 @@ func (h Handlers) GetCandidates(ctx context.Context, i *pb.GetCandidatesInput) (
 	for _, candidate := range o.Candidates {
 		c := &pb.GetCandidatesOutput_Candidate{
 			Id:        candidate.ID.String(),
-			CreatedAt: TimeToDateTime(candidate.CreatedAt),
+			CreatedAt: timeToDateTime(candidate.CreatedAt),
 			Slug:      candidate.Slug,
 			Nft:       candidate.NFT,
 			HashL:     candidate.Hash_l,
 			HashO:     candidate.Hash_o,
 			PriceL:    candidate.Price_l,
 			PriceO:    candidate.Price_o,
+			Profit:    candidate.Profit,
 		}
 
 		candidates = append(candidates, c)
@@ -55,22 +54,4 @@ func (h Handlers) GetCandidates(ctx context.Context, i *pb.GetCandidatesInput) (
 	return &pb.GetCandidatesOutput{
 		Candidates: candidates,
 	}, nil
-}
-
-//nolint:gosec
-func TimeToDateTime(t time.Time) *datetime.DateTime {
-	return &datetime.DateTime{
-		Year:    int32(t.Year()),
-		Month:   int32(t.Month()),
-		Day:     int32(t.Day()),
-		Hours:   int32(t.Hour()),
-		Minutes: int32(t.Minute()),
-		Seconds: int32(t.Second()),
-		Nanos:   int32(t.Nanosecond()),
-		TimeOffset: &datetime.DateTime_TimeZone{
-			TimeZone: &datetime.TimeZone{
-				Id: t.Location().String(),
-			},
-		},
-	}
 }

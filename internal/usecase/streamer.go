@@ -146,7 +146,7 @@ func (s *Streamer) formingKeyVals(prices map[string]string) {
 			if data.operType == domain.ListingValue {
 				s.keyValsAdd(data.key, "", data.value)
 			} else {
-				s.keyValsAdd(data.key, data.value, hesh)
+				s.keyValsAdd(data.key, v, hesh)
 			}
 
 			continue

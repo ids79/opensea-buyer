@@ -21,7 +21,7 @@ type Client struct {
 	dialer            *websocket.Dialer
 	listings          chan domain.StreamEvent
 	offers            chan domain.StreamEvent
-	metrics           *metrics.Opensea
+	metrics           *metrics.Stream
 	pending           map[string]time.Time
 	heartbeatInterval time.Duration
 	heartbeatTimeout  time.Duration
@@ -175,7 +175,7 @@ func (c *Client) handleFrame(b []byte) {
 		c.sendToOffers(message)
 	}
 
-	c.metrics.Stream_duration(now)
+	c.metrics.Stream_duration("handleFrame", now)
 }
 
 func (c *Client) setPending(conn *websocket.Conn) {

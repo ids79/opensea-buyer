@@ -10,12 +10,6 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 )
 
-// Guards against the exact class of bug that happened when the contract's
-// executeAtomic grew a builderTip parameter: the ABI embedded in this package
-// must be updated in lockstep, or every real on-chain call hits the wrong
-// 4-byte selector and reverts. Checks every input's name and type, and the
-// component field names of each tuple too — those are what
-// CallABI/FundingABI/ApprovalABI rely on matching via abi.ConvertType.
 func Test_ExecABIJSON_ExecuteAtomic_HasAllInputs(t *testing.T) {
 	parsed, err := abi.JSON(strings.NewReader(execABIJSON))
 	require.NoError(t, err)

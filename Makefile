@@ -1,4 +1,4 @@
-DB_MIGRATE_URL = postgres://login:pass@localhost:5432/opensea?sslmode=disable
+DB_MIGRATE_URL = postgres://ids:ids@localhost:5432/opensea?sslmode=disable
 MIGRATE_PATH = ./migration/postgres
 
 run:

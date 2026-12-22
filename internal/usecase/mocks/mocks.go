@@ -6,6 +6,7 @@ package mocks
 
 import (
 	"context"
+	"math/big"
 	"opensea-buyer/internal/domain"
 	"opensea-buyer/internal/dto"
 	"time"
@@ -809,6 +810,74 @@ func (_c *Postgres_GetCandidates_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
+// GetOperations provides a mock function for the type Postgres
+func (_mock *Postgres) GetOperations(ctx context.Context, input dto.GetOperationsInput) ([]domain.PostgresOperation, error) {
+	ret := _mock.Called(ctx, input)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOperations")
+	}
+
+	var r0 []domain.PostgresOperation
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.GetOperationsInput) ([]domain.PostgresOperation, error)); ok {
+		return returnFunc(ctx, input)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.GetOperationsInput) []domain.PostgresOperation); ok {
+		r0 = returnFunc(ctx, input)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]domain.PostgresOperation)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, dto.GetOperationsInput) error); ok {
+		r1 = returnFunc(ctx, input)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// Postgres_GetOperations_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetOperations'
+type Postgres_GetOperations_Call struct {
+	*mock.Call
+}
+
+// GetOperations is a helper method to define mock.On call
+//   - ctx context.Context
+//   - input dto.GetOperationsInput
+func (_e *Postgres_Expecter) GetOperations(ctx any, input any) *Postgres_GetOperations_Call {
+	return &Postgres_GetOperations_Call{Call: _e.mock.On("GetOperations", ctx, input)}
+}
+
+func (_c *Postgres_GetOperations_Call) Run(run func(ctx context.Context, input dto.GetOperationsInput)) *Postgres_GetOperations_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 dto.GetOperationsInput
+		if args[1] != nil {
+			arg1 = args[1].(dto.GetOperationsInput)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *Postgres_GetOperations_Call) Return(postgresOperations []domain.PostgresOperation, err error) *Postgres_GetOperations_Call {
+	_c.Call.Return(postgresOperations, err)
+	return _c
+}
+
+func (_c *Postgres_GetOperations_Call) RunAndReturn(run func(ctx context.Context, input dto.GetOperationsInput) ([]domain.PostgresOperation, error)) *Postgres_GetOperations_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // NewOpenSeaClient creates a new instance of OpenSeaClient. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewOpenSeaClient(t interface {
@@ -1280,8 +1349,8 @@ func (_c *EVMClient_AddressHex_Call) RunAndReturn(run func() string) *EVMClient_
 }
 
 // Execute provides a mock function for the type EVMClient
-func (_mock *EVMClient) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash) (common.Hash, *types.Receipt, error) {
-	ret := _mock.Called(ctx, txBuy, txSell, operID)
+func (_mock *EVMClient) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash, builderWei *big.Int) (common.Hash, *types.Receipt, error) {
+	ret := _mock.Called(ctx, txBuy, txSell, operID, builderWei)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Execute")
@@ -1290,25 +1359,25 @@ func (_mock *EVMClient) Execute(ctx context.Context, txBuy domain.BuyTransaction
 	var r0 common.Hash
 	var r1 *types.Receipt
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash) (common.Hash, *types.Receipt, error)); ok {
-		return returnFunc(ctx, txBuy, txSell, operID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash, *big.Int) (common.Hash, *types.Receipt, error)); ok {
+		return returnFunc(ctx, txBuy, txSell, operID, builderWei)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash) common.Hash); ok {
-		r0 = returnFunc(ctx, txBuy, txSell, operID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash, *big.Int) common.Hash); ok {
+		r0 = returnFunc(ctx, txBuy, txSell, operID, builderWei)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(common.Hash)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash) *types.Receipt); ok {
-		r1 = returnFunc(ctx, txBuy, txSell, operID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash, *big.Int) *types.Receipt); ok {
+		r1 = returnFunc(ctx, txBuy, txSell, operID, builderWei)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*types.Receipt)
 		}
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash) error); ok {
-		r2 = returnFunc(ctx, txBuy, txSell, operID)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, domain.BuyTransaction, domain.SellTransaction, common.Hash, *big.Int) error); ok {
+		r2 = returnFunc(ctx, txBuy, txSell, operID, builderWei)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -1325,11 +1394,12 @@ type EVMClient_Execute_Call struct {
 //   - txBuy domain.BuyTransaction
 //   - txSell domain.SellTransaction
 //   - operID common.Hash
-func (_e *EVMClient_Expecter) Execute(ctx any, txBuy any, txSell any, operID any) *EVMClient_Execute_Call {
-	return &EVMClient_Execute_Call{Call: _e.mock.On("Execute", ctx, txBuy, txSell, operID)}
+//   - builderWei *big.Int
+func (_e *EVMClient_Expecter) Execute(ctx any, txBuy any, txSell any, operID any, builderWei any) *EVMClient_Execute_Call {
+	return &EVMClient_Execute_Call{Call: _e.mock.On("Execute", ctx, txBuy, txSell, operID, builderWei)}
 }
 
-func (_c *EVMClient_Execute_Call) Run(run func(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash)) *EVMClient_Execute_Call {
+func (_c *EVMClient_Execute_Call) Run(run func(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash, builderWei *big.Int)) *EVMClient_Execute_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -1347,11 +1417,16 @@ func (_c *EVMClient_Execute_Call) Run(run func(ctx context.Context, txBuy domain
 		if args[3] != nil {
 			arg3 = args[3].(common.Hash)
 		}
+		var arg4 *big.Int
+		if args[4] != nil {
+			arg4 = args[4].(*big.Int)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
+			arg4,
 		)
 	})
 	return _c
@@ -1362,7 +1437,60 @@ func (_c *EVMClient_Execute_Call) Return(hash common.Hash, receipt *types.Receip
 	return _c
 }
 
-func (_c *EVMClient_Execute_Call) RunAndReturn(run func(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash) (common.Hash, *types.Receipt, error)) *EVMClient_Execute_Call {
+func (_c *EVMClient_Execute_Call) RunAndReturn(run func(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash, builderWei *big.Int) (common.Hash, *types.Receipt, error)) *EVMClient_Execute_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetBuilderTipWei provides a mock function for the type EVMClient
+func (_mock *EVMClient) GetBuilderTipWei(intParam *big.Int) *big.Int {
+	ret := _mock.Called(intParam)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetBuilderTipWei")
+	}
+
+	var r0 *big.Int
+	if returnFunc, ok := ret.Get(0).(func(*big.Int) *big.Int); ok {
+		r0 = returnFunc(intParam)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*big.Int)
+		}
+	}
+	return r0
+}
+
+// EVMClient_GetBuilderTipWei_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetBuilderTipWei'
+type EVMClient_GetBuilderTipWei_Call struct {
+	*mock.Call
+}
+
+// GetBuilderTipWei is a helper method to define mock.On call
+//   - intParam *big.Int
+func (_e *EVMClient_Expecter) GetBuilderTipWei(intParam any) *EVMClient_GetBuilderTipWei_Call {
+	return &EVMClient_GetBuilderTipWei_Call{Call: _e.mock.On("GetBuilderTipWei", intParam)}
+}
+
+func (_c *EVMClient_GetBuilderTipWei_Call) Run(run func(intParam *big.Int)) *EVMClient_GetBuilderTipWei_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *big.Int
+		if args[0] != nil {
+			arg0 = args[0].(*big.Int)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *EVMClient_GetBuilderTipWei_Call) Return(intParam1 *big.Int) *EVMClient_GetBuilderTipWei_Call {
+	_c.Call.Return(intParam1)
+	return _c
+}
+
+func (_c *EVMClient_GetBuilderTipWei_Call) RunAndReturn(run func(intParam *big.Int) *big.Int) *EVMClient_GetBuilderTipWei_Call {
 	_c.Call.Return(run)
 	return _c
 }

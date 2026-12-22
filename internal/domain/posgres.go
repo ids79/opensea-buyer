@@ -15,9 +15,10 @@ type PostgresCandidate struct {
 	Hash_o    string    `json:"hash_o"`
 	Price_l   string    `json:"price_l"`
 	Price_o   string    `json:"price_o"`
+	Profit    string    `json:"profit"`
 }
 
-func NewPostgresCandidate(slug, nft, hash_l, hash_o, price_l, price_o string) PostgresCandidate {
+func NewPostgresCandidate(slug, nft, hash_l, hash_o, price_l, price_o, profit string) PostgresCandidate {
 	p := PostgresCandidate{
 		ID:      uuid.New(),
 		Slug:    slug,
@@ -26,6 +27,7 @@ func NewPostgresCandidate(slug, nft, hash_l, hash_o, price_l, price_o string) Po
 		Hash_o:  hash_o,
 		Price_l: price_l,
 		Price_o: price_o,
+		Profit:  profit,
 	}
 
 	return p

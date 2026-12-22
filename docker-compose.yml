@@ -1,21 +1,54 @@
 services:
   postgres:
+    container_name: postgres
     image: postgres
     environment:
-      POSTGRES_USER: 'login'
-      POSTGRES_PASSWORD: 'pass'
+      POSTGRES_USER: 'ids'
+      POSTGRES_PASSWORD: 'ids'
       POSTGRES_DB: 'postgres'
     ports:
       - '5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data  
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ids -d postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-init:
+    container_name: postgres-init
+    image: postgres
+    environment:
+      PGHOST: postgres
+      PGUSER: ids
+      PGPASSWORD: ids
+      PGDATABASE: postgres
+    command:
+      - bash
+      - -c
+      - |
+        psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'opensea'" | grep -q 1 ||
+        psql -c "CREATE DATABASE opensea"
+    restart: on-failure
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   redis:
+    container_name: redis  
     image: redis:alpine
     ports:
       - '6379:6379'
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s  
 
   redis-ui:
+    container_name: redis-ui    
     image: rediscommander/redis-commander
     ports:
       - '8081:8081'
@@ -23,9 +56,11 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
 
   kafka:
+    container_name: kafka    
     image: confluentinc/cp-kafka:latest
     ports:
       - '9092:9092' # internal
@@ -43,8 +78,15 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test: ['CMD', 'kafka-broker-api-versions', '--bootstrap-server', 'kafka:9092']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s    
 
   kafka-init:
+    container_name: kafka-init    
     image: confluentinc/cp-kafka:latest
     command: |
       bash -c "
@@ -57,6 +99,7 @@ services:
         condition: service_healthy
 
   kafka-ui:
+    container_name: kafka-ui    
     image: ghcr.io/kafbat/kafka-ui:latest
     ports:
       - "8082:8080"
@@ -67,6 +110,7 @@ services:
       kafka:
         condition: service_healthy
   tempo:
+    container_name: tempo    
     image: grafana/tempo:2.7.2
     command: [ "-config.file=/etc/tempo.yaml" ]
     volumes:
@@ -76,6 +120,7 @@ services:
       - '4317:4317' # otlp grpc
 
   prometheus:
+    container_name: prometheus    
     image: prom/prometheus:latest
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -89,11 +134,13 @@ services:
       - '9090:9090'
 
   pushgateway:
+    container_name: pushgateway    
     image: prom/pushgateway:latest
     ports:
       - '9091:9091'
 
   loki:
+    container_name: loki    
     image: grafana/loki:latest
     ports:
       - "3100:3100"
@@ -102,6 +149,7 @@ services:
       - ./observability/loki.yaml:/etc/loki/local-config.yaml
 
   grafana:
+    container_name: grafana    
     image: grafana/grafana:latest
     volumes:
       - ./observability/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
@@ -114,3 +162,5 @@ services:
       - GF_FEATURE_TOGGLES_ENABLE=traceqlEditor traceQLStreaming metricsSummary
     ports:
       - '3001:3000'
+volumes:
+  postgres-data:

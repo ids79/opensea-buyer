@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS candidates (
     hash_l TEXT,
     hash_o TEXT,
     price_l TEXT,
-    price_o TEXT
+    price_o TEXT,
+    profit TEXT
 );
 
 COMMIT;

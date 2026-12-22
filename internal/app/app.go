@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/rs/zerolog/log"
 
@@ -22,7 +23,8 @@ import (
 
 func Run(ctx context.Context, usecases *usecase.Usecases, conf config.Config) {
 	// Opensea Stream
-	osStrim := stream.New(conf.StreamCfg, metrics.NewOpensea())
+	strimMetrics := metrics.NewStream()
+	osStrim := stream.New(conf.StreamCfg, strimMetrics)
 
 	// GRPC
 	grpcServer, err := grpc.New(ctx, conf.GRPC, usecases.Manager)
@@ -56,12 +58,12 @@ func Run(ctx context.Context, usecases *usecase.Usecases, conf config.Config) {
 
 	for range conf.WorkerCount {
 		wg.Go(func() {
-			offersUscases(ctx, usecases, osStrim.Offers(), conf)
+			offersUscases(ctx, usecases, osStrim.Offers(), strimMetrics, conf)
 		})
 	}
 
 	wg.Go(func() {
-		listingsUscases(ctx, usecases, osStrim.Listings(), conf)
+		listingsUscases(ctx, usecases, osStrim.Listings(), strimMetrics, conf)
 	})
 
 	wg.Wait()
@@ -74,6 +76,7 @@ func Run(ctx context.Context, usecases *usecase.Usecases, conf config.Config) {
 func listingsUscases(ctx context.Context,
 	usecases *usecase.Usecases,
 	listings <-chan domain.StreamEvent,
+	m *metrics.Stream,
 	conf config.Config,
 ) {
 	for {
@@ -83,6 +86,8 @@ func listingsUscases(ctx context.Context,
 		case <-ctx.Done():
 			return
 		case listing := <-listings:
+			now := time.Now()
+
 			if usecases.Listings.CheckListing(ctx, listing) {
 				go func() {
 					err := usecases.Buyer.BuyByListing(ctx, &listing)
@@ -99,6 +104,8 @@ func listingsUscases(ctx context.Context,
 			if conf.SavePriceListing {
 				usecases.Streamer.SavePrice(ctx, listing)
 			}
+
+			m.Stream_duration("listing", now)
 		}
 	}
 }
@@ -106,6 +113,7 @@ func listingsUscases(ctx context.Context,
 func offersUscases(ctx context.Context,
 	usecases *usecase.Usecases,
 	offers <-chan domain.StreamEvent,
+	m *metrics.Stream,
 	conf config.Config,
 ) {
 	for {
@@ -115,6 +123,8 @@ func offersUscases(ctx context.Context,
 		case <-ctx.Done():
 			return
 		case offer := <-offers:
+			now := time.Now()
+
 			if offer.EventType == "item_received_bid" && usecases.Offers.CheckOffer(ctx, offer) {
 				go func() {
 					err := usecases.Buyer.BuyByOffer(ctx, &offer)
@@ -129,6 +139,7 @@ func offersUscases(ctx context.Context,
 			}
 
 			usecases.Streamer.SavePrice(ctx, offer)
+			m.Stream_duration("offer", now)
 		}
 	}
 }

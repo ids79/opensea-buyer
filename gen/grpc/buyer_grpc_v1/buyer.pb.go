@@ -135,6 +135,118 @@ func (x *GetCandidatesOutput) GetCandidates() []*GetCandidatesOutput_Candidate {
 	return nil
 }
 
+type GetOperationsInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
+	Sort          string                 `protobuf:"bytes,2,opt,name=sort,proto3" json:"sort,omitempty"`
+	Offset        *int32                 `protobuf:"varint,3,opt,name=offset,proto3,oneof" json:"offset,omitempty"`
+	Limit         *int32                 `protobuf:"varint,4,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOperationsInput) Reset() {
+	*x = GetOperationsInput{}
+	mi := &file_buyer_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOperationsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOperationsInput) ProtoMessage() {}
+
+func (x *GetOperationsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_buyer_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOperationsInput.ProtoReflect.Descriptor instead.
+func (*GetOperationsInput) Descriptor() ([]byte, []int) {
+	return file_buyer_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetOperationsInput) GetDate() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Date
+	}
+	return nil
+}
+
+func (x *GetOperationsInput) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *GetOperationsInput) GetOffset() int32 {
+	if x != nil && x.Offset != nil {
+		return *x.Offset
+	}
+	return 0
+}
+
+func (x *GetOperationsInput) GetLimit() int32 {
+	if x != nil && x.Limit != nil {
+		return *x.Limit
+	}
+	return 0
+}
+
+type GetOperationsOutput struct {
+	state         protoimpl.MessageState           `protogen:"open.v1"`
+	Operations    []*GetOperationsOutput_Operation `protobuf:"bytes,1,rep,name=operations,proto3" json:"operations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOperationsOutput) Reset() {
+	*x = GetOperationsOutput{}
+	mi := &file_buyer_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOperationsOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOperationsOutput) ProtoMessage() {}
+
+func (x *GetOperationsOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_buyer_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOperationsOutput.ProtoReflect.Descriptor instead.
+func (*GetOperationsOutput) Descriptor() ([]byte, []int) {
+	return file_buyer_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetOperationsOutput) GetOperations() []*GetOperationsOutput_Operation {
+	if x != nil {
+		return x.Operations
+	}
+	return nil
+}
+
 type GetCandidatesOutput_Candidate struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -145,13 +257,14 @@ type GetCandidatesOutput_Candidate struct {
 	HashO         string                 `protobuf:"bytes,6,opt,name=hash_o,json=hashO,proto3" json:"hash_o,omitempty"`
 	PriceL        string                 `protobuf:"bytes,7,opt,name=price_l,json=priceL,proto3" json:"price_l,omitempty"`
 	PriceO        string                 `protobuf:"bytes,8,opt,name=price_o,json=priceO,proto3" json:"price_o,omitempty"`
+	Profit        string                 `protobuf:"bytes,9,opt,name=profit,proto3" json:"profit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetCandidatesOutput_Candidate) Reset() {
 	*x = GetCandidatesOutput_Candidate{}
-	mi := &file_buyer_proto_msgTypes[2]
+	mi := &file_buyer_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -163,7 +276,7 @@ func (x *GetCandidatesOutput_Candidate) String() string {
 func (*GetCandidatesOutput_Candidate) ProtoMessage() {}
 
 func (x *GetCandidatesOutput_Candidate) ProtoReflect() protoreflect.Message {
-	mi := &file_buyer_proto_msgTypes[2]
+	mi := &file_buyer_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -235,6 +348,137 @@ func (x *GetCandidatesOutput_Candidate) GetPriceO() string {
 	return ""
 }
 
+func (x *GetCandidatesOutput_Candidate) GetProfit() string {
+	if x != nil {
+		return x.Profit
+	}
+	return ""
+}
+
+type GetOperationsOutput_Operation struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	CreatedAt     *datetime.DateTime     `protobuf:"bytes,2,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Slug          string                 `protobuf:"bytes,3,opt,name=slug,proto3" json:"slug,omitempty"`
+	Nft           string                 `protobuf:"bytes,4,opt,name=nft,proto3" json:"nft,omitempty"`
+	Hash          string                 `protobuf:"bytes,5,opt,name=hash,proto3" json:"hash,omitempty"`
+	Address       string                 `protobuf:"bytes,6,opt,name=address,proto3" json:"address,omitempty"`
+	PriceL        string                 `protobuf:"bytes,7,opt,name=price_l,json=priceL,proto3" json:"price_l,omitempty"`
+	PriceO        string                 `protobuf:"bytes,8,opt,name=price_o,json=priceO,proto3" json:"price_o,omitempty"`
+	BuilderTip    string                 `protobuf:"bytes,9,opt,name=builder_tip,json=builderTip,proto3" json:"builder_tip,omitempty"`
+	GasTotal      string                 `protobuf:"bytes,10,opt,name=gas_total,json=gasTotal,proto3" json:"gas_total,omitempty"`
+	Profit        string                 `protobuf:"bytes,11,opt,name=profit,proto3" json:"profit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOperationsOutput_Operation) Reset() {
+	*x = GetOperationsOutput_Operation{}
+	mi := &file_buyer_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOperationsOutput_Operation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOperationsOutput_Operation) ProtoMessage() {}
+
+func (x *GetOperationsOutput_Operation) ProtoReflect() protoreflect.Message {
+	mi := &file_buyer_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOperationsOutput_Operation.ProtoReflect.Descriptor instead.
+func (*GetOperationsOutput_Operation) Descriptor() ([]byte, []int) {
+	return file_buyer_proto_rawDescGZIP(), []int{3, 0}
+}
+
+func (x *GetOperationsOutput_Operation) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetCreatedAt() *datetime.DateTime {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *GetOperationsOutput_Operation) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetNft() string {
+	if x != nil {
+		return x.Nft
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetHash() string {
+	if x != nil {
+		return x.Hash
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetPriceL() string {
+	if x != nil {
+		return x.PriceL
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetPriceO() string {
+	if x != nil {
+		return x.PriceO
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetBuilderTip() string {
+	if x != nil {
+		return x.BuilderTip
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetGasTotal() string {
+	if x != nil {
+		return x.GasTotal
+	}
+	return ""
+}
+
+func (x *GetOperationsOutput_Operation) GetProfit() string {
+	if x != nil {
+		return x.Profit
+	}
+	return ""
+}
+
 var File_buyer_proto protoreflect.FileDescriptor
 
 const file_buyer_proto_rawDesc = "" +
@@ -246,11 +490,11 @@ const file_buyer_proto_rawDesc = "" +
 	"\x06offset\x18\x03 \x01(\x05H\x00R\x06offset\x88\x01\x01\x12\x19\n" +
 	"\x05limit\x18\x04 \x01(\x05H\x01R\x05limit\x88\x01\x01B\t\n" +
 	"\a_offsetB\b\n" +
-	"\x06_limit\"\xbd\x02\n" +
+	"\x06_limit\"\xd5\x02\n" +
 	"\x13GetCandidatesOutput\x12L\n" +
 	"\n" +
 	"candidates\x18\x01 \x03(\v2,.buyer_grpc_v1.GetCandidatesOutput.CandidateR\n" +
-	"candidates\x1a\xd7\x01\n" +
+	"candidates\x1a\xef\x01\n" +
 	"\tCandidate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x124\n" +
 	"\n" +
@@ -260,10 +504,38 @@ const file_buyer_proto_rawDesc = "" +
 	"\x06hash_l\x18\x05 \x01(\tR\x05hashL\x12\x15\n" +
 	"\x06hash_o\x18\x06 \x01(\tR\x05hashO\x12\x17\n" +
 	"\aprice_l\x18\a \x01(\tR\x06priceL\x12\x17\n" +
-	"\aprice_o\x18\b \x01(\tR\x06priceO2d\n" +
+	"\aprice_o\x18\b \x01(\tR\x06priceO\x12\x16\n" +
+	"\x06profit\x18\t \x01(\tR\x06profit\"\xa5\x01\n" +
+	"\x12GetOperationsInput\x12.\n" +
+	"\x04date\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04date\x12\x12\n" +
+	"\x04sort\x18\x02 \x01(\tR\x04sort\x12\x1b\n" +
+	"\x06offset\x18\x03 \x01(\x05H\x00R\x06offset\x88\x01\x01\x12\x19\n" +
+	"\x05limit\x18\x04 \x01(\x05H\x01R\x05limit\x88\x01\x01B\t\n" +
+	"\a_offsetB\b\n" +
+	"\x06_limit\"\x93\x03\n" +
+	"\x13GetOperationsOutput\x12L\n" +
+	"\n" +
+	"operations\x18\x01 \x03(\v2,.buyer_grpc_v1.GetOperationsOutput.OperationR\n" +
+	"operations\x1a\xad\x02\n" +
+	"\tOperation\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x124\n" +
+	"\n" +
+	"created_at\x18\x02 \x01(\v2\x15.google.type.DateTimeR\tcreatedAt\x12\x12\n" +
+	"\x04slug\x18\x03 \x01(\tR\x04slug\x12\x10\n" +
+	"\x03nft\x18\x04 \x01(\tR\x03nft\x12\x12\n" +
+	"\x04hash\x18\x05 \x01(\tR\x04hash\x12\x18\n" +
+	"\aaddress\x18\x06 \x01(\tR\aaddress\x12\x17\n" +
+	"\aprice_l\x18\a \x01(\tR\x06priceL\x12\x17\n" +
+	"\aprice_o\x18\b \x01(\tR\x06priceO\x12\x1f\n" +
+	"\vbuilder_tip\x18\t \x01(\tR\n" +
+	"builderTip\x12\x1b\n" +
+	"\tgas_total\x18\n" +
+	" \x01(\tR\bgasTotal\x12\x16\n" +
+	"\x06profit\x18\v \x01(\tR\x06profit2\xbc\x01\n" +
 	"\n" +
 	"Candidates\x12V\n" +
-	"\rGetCandidates\x12!.buyer_grpc_v1.GetCandidatesInput\x1a\".buyer_grpc_v1.GetCandidatesOutputB&Z$opensea-buyer/gen/grpc/buyer_grpc_v1b\x06proto3"
+	"\rGetCandidates\x12!.buyer_grpc_v1.GetCandidatesInput\x1a\".buyer_grpc_v1.GetCandidatesOutput\x12V\n" +
+	"\rGetOperations\x12!.buyer_grpc_v1.GetOperationsInput\x1a\".buyer_grpc_v1.GetOperationsOutputB&Z$opensea-buyer/gen/grpc/buyer_grpc_v1b\x06proto3"
 
 var (
 	file_buyer_proto_rawDescOnce sync.Once
@@ -277,25 +549,33 @@ func file_buyer_proto_rawDescGZIP() []byte {
 	return file_buyer_proto_rawDescData
 }
 
-var file_buyer_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_buyer_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_buyer_proto_goTypes = []any{
 	(*GetCandidatesInput)(nil),            // 0: buyer_grpc_v1.GetCandidatesInput
 	(*GetCandidatesOutput)(nil),           // 1: buyer_grpc_v1.GetCandidatesOutput
-	(*GetCandidatesOutput_Candidate)(nil), // 2: buyer_grpc_v1.GetCandidatesOutput.Candidate
-	(*timestamppb.Timestamp)(nil),         // 3: google.protobuf.Timestamp
-	(*datetime.DateTime)(nil),             // 4: google.type.DateTime
+	(*GetOperationsInput)(nil),            // 2: buyer_grpc_v1.GetOperationsInput
+	(*GetOperationsOutput)(nil),           // 3: buyer_grpc_v1.GetOperationsOutput
+	(*GetCandidatesOutput_Candidate)(nil), // 4: buyer_grpc_v1.GetCandidatesOutput.Candidate
+	(*GetOperationsOutput_Operation)(nil), // 5: buyer_grpc_v1.GetOperationsOutput.Operation
+	(*timestamppb.Timestamp)(nil),         // 6: google.protobuf.Timestamp
+	(*datetime.DateTime)(nil),             // 7: google.type.DateTime
 }
 var file_buyer_proto_depIdxs = []int32{
-	3, // 0: buyer_grpc_v1.GetCandidatesInput.date:type_name -> google.protobuf.Timestamp
-	2, // 1: buyer_grpc_v1.GetCandidatesOutput.candidates:type_name -> buyer_grpc_v1.GetCandidatesOutput.Candidate
-	4, // 2: buyer_grpc_v1.GetCandidatesOutput.Candidate.created_at:type_name -> google.type.DateTime
-	0, // 3: buyer_grpc_v1.Candidates.GetCandidates:input_type -> buyer_grpc_v1.GetCandidatesInput
-	1, // 4: buyer_grpc_v1.Candidates.GetCandidates:output_type -> buyer_grpc_v1.GetCandidatesOutput
-	4, // [4:5] is the sub-list for method output_type
-	3, // [3:4] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	6, // 0: buyer_grpc_v1.GetCandidatesInput.date:type_name -> google.protobuf.Timestamp
+	4, // 1: buyer_grpc_v1.GetCandidatesOutput.candidates:type_name -> buyer_grpc_v1.GetCandidatesOutput.Candidate
+	6, // 2: buyer_grpc_v1.GetOperationsInput.date:type_name -> google.protobuf.Timestamp
+	5, // 3: buyer_grpc_v1.GetOperationsOutput.operations:type_name -> buyer_grpc_v1.GetOperationsOutput.Operation
+	7, // 4: buyer_grpc_v1.GetCandidatesOutput.Candidate.created_at:type_name -> google.type.DateTime
+	7, // 5: buyer_grpc_v1.GetOperationsOutput.Operation.created_at:type_name -> google.type.DateTime
+	0, // 6: buyer_grpc_v1.Candidates.GetCandidates:input_type -> buyer_grpc_v1.GetCandidatesInput
+	2, // 7: buyer_grpc_v1.Candidates.GetOperations:input_type -> buyer_grpc_v1.GetOperationsInput
+	1, // 8: buyer_grpc_v1.Candidates.GetCandidates:output_type -> buyer_grpc_v1.GetCandidatesOutput
+	3, // 9: buyer_grpc_v1.Candidates.GetOperations:output_type -> buyer_grpc_v1.GetOperationsOutput
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_buyer_proto_init() }
@@ -304,13 +584,14 @@ func file_buyer_proto_init() {
 		return
 	}
 	file_buyer_proto_msgTypes[0].OneofWrappers = []any{}
+	file_buyer_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_buyer_proto_rawDesc), len(file_buyer_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

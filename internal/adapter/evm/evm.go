@@ -34,7 +34,7 @@ type Config struct {
 	MaxFeeWei         *big.Int      `envconfig:"MAX_FEE_PER_GAS_WEI"`
 	MaxPriorityWei    *big.Int      `envconfig:"MAX_PRIORITY_FEE_PER_GAS_WEI"`
 	MinBalanceWei     *big.Int      `default:"0"                              envconfig:"MIN_BALANCE_WEI"`
-	BuilderTipWei     *big.Int      `default:"0"                              envconfig:"BUILDER_TIP_WEI"`
+	BuilderTip        int64         `default:"0"                              envconfig:"BUILDER_TIP"`
 	WaitReceipt       bool          `default:"false"                          envconfig:"WAIT_FOR_RECEIPT"`
 	ReceiptTimeout    time.Duration `default:"10s"                            envconfig:"RECEIPT_TIMEOUT"`
 	ExecutorAddress   string        `envconfig:"EXECUTOR_ADDRESS"`
@@ -56,7 +56,7 @@ type Client struct {
 	chainID           *big.Int
 	mu                sync.Mutex
 	minBalanceWei     *big.Int
-	builderTipWei     *big.Int
+	BuilderTip        int64
 	gasMultiplier     float64
 	maxPriorityWei    *big.Int
 	maxFeeWei         *big.Int
@@ -124,7 +124,7 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 		AddressOperator:   common.HexToAddress(cfg.AddressOperator),
 		chainID:           chainID,
 		minBalanceWei:     cfg.MinBalanceWei,
-		builderTipWei:     cfg.BuilderTipWei,
+		BuilderTip:        cfg.BuilderTip,
 		gasMultiplier:     cfg.GasMultiplier,
 		maxPriorityWei:    cfg.MaxPriorityWei,
 		maxFeeWei:         cfg.MaxFeeWei,
@@ -140,7 +140,7 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 		return nil, err
 	}
 
-	err = client.openWallet(ctx, cfg.WalletAddress)
+	err = client.openWallet(cfg.WalletAddress)
 	if err != nil {
 		rpc.Close()
 
@@ -169,20 +169,31 @@ func (c *Client) AddrExecHex() string {
 	return c.executorAddress.Hex()
 }
 
-func (c *Client) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSell domain.SellTransaction, operID common.Hash) (common.Hash, *types.Receipt, error) {
+func (c *Client) Execute(ctx context.Context,
+	txBuy domain.BuyTransaction,
+	txSell domain.SellTransaction,
+	operID common.Hash,
+	builderWei *big.Int,
+) (common.Hash, *types.Receipt, error) {
 	ctx, span := tracer.Start(ctx, "EVM Execute")
 	defer span.End()
 
+	if builderWei == nil {
+		builderWei = new(big.Int)
+	}
+
 	log.Info().
 		Str("trace_id", trace.SpanContextFromContext(ctx).TraceID().String()).
-		Msg(fmt.Sprintf("EXEC tx to=%s value=%s", txBuy.To, txBuy.Value))
+		Msg(fmt.Sprintf("EXEC tx to=%s value=%s builder_wei=%s", txBuy.To, txBuy.Value, builderWei))
 
 	if !strings.HasPrefix(txBuy.Data, "0x") || !strings.HasPrefix(txSell.Data, "0x") {
 		return common.Hash{}, nil, errors.New("bad tx.data")
 	}
 
 	value := new(big.Int).Add(txBuy.Value, txSell.Value)
-	value.Add(value, c.builderTipWei)
+	if builderWei.Sign() > 0 {
+		value.Add(value, builderWei)
+	}
 
 	buyTarget := txBuy.To
 
@@ -192,10 +203,11 @@ func (c *Client) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSel
 		return common.Hash{}, nil, errors.New("transaction target missing")
 	}
 
-	operator := c.AddressOperator
-
+	operator := sellTarget
 	var err error
-	if txSell.ConduitKey != ([32]byte{}) && txSell.ConduitKey != c.openSeaConduitKey {
+	if txSell.ConduitKey == c.openSeaConduitKey {
+		operator = c.AddressOperator
+	} else if txSell.ConduitKey != ([32]byte{}) {
 		operator, err = c.conduitFor(ctx, txSell.ConduitKey)
 		if err != nil {
 			return common.Hash{}, nil, fmt.Errorf("conduit for sell: %w", err)
@@ -207,7 +219,7 @@ func (c *Client) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSel
 	approval := ApprovalABI{txSell.ItemType, txSell.Token, operator, txSell.Identifier}
 	sellCall := CallABI{sellTarget, txSell.Value, common.FromHex(txSell.Data)}
 
-	calldata, err := c.execABI.Pack("executeAtomic", operID, buyCall, funding, approval, sellCall, c.builderTipWei)
+	calldata, err := c.execABI.Pack("executeAtomic", operID, buyCall, funding, approval, sellCall, builderWei)
 	if err != nil {
 		return common.Hash{}, nil, fmt.Errorf("execABI executeAtomic: %w", err)
 	}
@@ -230,7 +242,7 @@ func (c *Client) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSel
 	required := new(big.Int).Mul(new(big.Int).SetUint64(rpsData.gas), maxFee)
 	required.Add(required, value)
 
-	if c.minBalanceWei.Sign() > 0 && rpsData.bal.Cmp(required) < 0 {
+	if c.minBalanceWei != nil && c.minBalanceWei.Sign() > 0 && rpsData.bal.Cmp(required) < 0 {
 		return common.Hash{}, nil,
 			fmt.Errorf("balance %s below required amount %s (value + max gas fee)", rpsData.bal, required)
 	}
@@ -262,10 +274,7 @@ func (c *Client) Execute(ctx context.Context, txBuy domain.BuyTransaction, txSel
 	return c.sendTran(ctx, signedTx)
 }
 
-// ApproveToken grants the executor a standing ERC20 allowance (e.g. WETH to
-// the OpenSea conduit) by calling ArbitrageExecutor.approveToken. This is a
-// one-off setup call, not part of the per-trade executeAtomic flow — run it
-// once (e.g. via cmd/approve) after deploying or rotating the conduit/operator.
+//nolint:lll
 func (c *Client) ApproveToken(ctx context.Context, token, spender common.Address, amount *big.Int) (common.Hash, error) {
 	calldata, err := c.execABI.Pack("approveToken", token, spender, amount)
 	if err != nil {
@@ -310,6 +319,15 @@ func (c *Client) ApproveToken(ctx context.Context, token, spender common.Address
 	hash, _, err := c.sendTran(ctx, signedTx)
 
 	return hash, err
+}
+
+func (c *Client) GetBuilderTipWei(profit *big.Int) *big.Int {
+	builderWei := new(big.Int)
+	if c.BuilderTip > 0 {
+		builderWei.Mul(profit, big.NewInt(c.BuilderTip))
+		builderWei.Div(builderWei, big.NewInt(100))
+	}
+	return builderWei
 }
 
 func (c *Client) rpsColls(ctx context.Context, value *big.Int, calldata []byte) (RPSData, error) {
@@ -585,7 +603,7 @@ func (c *Client) createABI() error {
 	return nil
 }
 
-func (c *Client) openWallet(ctx context.Context, walletAddress string) error {
+func (c *Client) openWallet(walletAddress string) error {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return err

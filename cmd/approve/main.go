@@ -25,12 +25,15 @@ import (
 // Usage:
 //
 //	go run ./cmd/approve -token 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2 -spender 0x1E0049783F008A0085193E00003D00cd54003c71 -amount max
+//
+//nolint:lll
 func main() {
 	otel.SilentModeInit()
 
 	token := flag.String("token", "", "ERC20 token address to approve (e.g. WETH)")
 	spender := flag.String("spender", "", "address allowed to spend the token (e.g. the OpenSea conduit)")
-	amount := flag.String("amount", "", `amount to approve, in wei as a decimal string, or "max" for an unlimited approval`)
+	amount := flag.String("amount", "", `amount to approve, in wei as a decimal string, or "max" for an unlimited`)
+
 	flag.Parse()
 
 	if *token == "" || *spender == "" || *amount == "" {
@@ -56,20 +59,28 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := otel.Init(ctx, conf.OTEL); err != nil {
-		log.Fatal().Err(err).Msg("otel.Init")
+	err = otel.Init(ctx, conf.OTEL)
+	if err != nil {
+		log.Error().Err(err).Msg("otel.Init")
+
+		return
 	}
+
 	defer otel.Close()
 
 	evmClient, err := evm.New(ctx, conf.EnvCfg)
 	if err != nil {
-		log.Fatal().Err(err).Msg("evm.New")
+		log.Error().Err(err).Msg("evm.New")
+
+		return
 	}
 	defer evmClient.Close()
 
 	hash, err := evmClient.ApproveToken(ctx, common.HexToAddress(*token), common.HexToAddress(*spender), amountWei)
 	if err != nil {
-		log.Fatal().Err(err).Msg("ApproveToken")
+		log.Error().Err(err).Msg("approveToken")
+
+		return
 	}
 
 	log.Info().Msg(fmt.Sprintf(
@@ -80,9 +91,9 @@ func main() {
 
 func parseAmount(s string) (*big.Int, error) {
 	if s == "max" {
-		max := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+		val := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
 
-		return max, nil
+		return val, nil
 	}
 
 	amount, ok := new(big.Int).SetString(s, 10)

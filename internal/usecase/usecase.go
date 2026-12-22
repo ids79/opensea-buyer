@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"math/big"
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
@@ -33,6 +34,7 @@ type Postgres interface {
 	CreateCandidate(ctx context.Context, candidate domain.PostgresCandidate) error
 	CreateOperation(ctx context.Context, candidate domain.PostgresOperation) error
 	GetCandidates(ctx context.Context, input dto.GetCandidatesInput) ([]domain.PostgresCandidate, error)
+	GetOperations(ctx context.Context, input dto.GetOperationsInput) ([]domain.PostgresOperation, error)
 }
 
 type OpenSeaClient interface {
@@ -47,7 +49,9 @@ type EVMClient interface {
 		txBuy domain.BuyTransaction,
 		txSell domain.SellTransaction,
 		operID common.Hash,
+		builderWei *big.Int,
 	) (hash common.Hash, receipt *types.Receipt, err error)
+	GetBuilderTipWei(*big.Int) *big.Int
 	AddressHex() string
 	AddrExecHex() string
 }

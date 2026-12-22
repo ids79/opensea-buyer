@@ -44,7 +44,7 @@ func main() {
 	filter := domain.NewFilter(conf.FilterCfg)
 
 	// []string{"item_received_bid", "collection_offer", "collection_offer"}
-	osStrim := stream.New(conf.StreamCfg, metrics.NewOpensea())
+	osStrim := stream.New(conf.StreamCfg, metrics.NewStream())
 
 	wg := sync.WaitGroup{}
 

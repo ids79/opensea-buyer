@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Candidates_GetCandidates_FullMethodName = "/buyer_grpc_v1.Candidates/GetCandidates"
+	Candidates_GetOperations_FullMethodName = "/buyer_grpc_v1.Candidates/GetOperations"
 )
 
 // CandidatesClient is the client API for Candidates service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CandidatesClient interface {
 	GetCandidates(ctx context.Context, in *GetCandidatesInput, opts ...grpc.CallOption) (*GetCandidatesOutput, error)
+	GetOperations(ctx context.Context, in *GetOperationsInput, opts ...grpc.CallOption) (*GetOperationsOutput, error)
 }
 
 type candidatesClient struct {
@@ -47,11 +49,22 @@ func (c *candidatesClient) GetCandidates(ctx context.Context, in *GetCandidatesI
 	return out, nil
 }
 
+func (c *candidatesClient) GetOperations(ctx context.Context, in *GetOperationsInput, opts ...grpc.CallOption) (*GetOperationsOutput, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOperationsOutput)
+	err := c.cc.Invoke(ctx, Candidates_GetOperations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CandidatesServer is the server API for Candidates service.
 // All implementations must embed UnimplementedCandidatesServer
 // for forward compatibility.
 type CandidatesServer interface {
 	GetCandidates(context.Context, *GetCandidatesInput) (*GetCandidatesOutput, error)
+	GetOperations(context.Context, *GetOperationsInput) (*GetOperationsOutput, error)
 	mustEmbedUnimplementedCandidatesServer()
 }
 
@@ -64,6 +77,9 @@ type UnimplementedCandidatesServer struct{}
 
 func (UnimplementedCandidatesServer) GetCandidates(context.Context, *GetCandidatesInput) (*GetCandidatesOutput, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCandidates not implemented")
+}
+func (UnimplementedCandidatesServer) GetOperations(context.Context, *GetOperationsInput) (*GetOperationsOutput, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOperations not implemented")
 }
 func (UnimplementedCandidatesServer) mustEmbedUnimplementedCandidatesServer() {}
 func (UnimplementedCandidatesServer) testEmbeddedByValue()                    {}
@@ -104,6 +120,24 @@ func _Candidates_GetCandidates_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Candidates_GetOperations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOperationsInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CandidatesServer).GetOperations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Candidates_GetOperations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CandidatesServer).GetOperations(ctx, req.(*GetOperationsInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Candidates_ServiceDesc is the grpc.ServiceDesc for Candidates service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +148,10 @@ var Candidates_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCandidates",
 			Handler:    _Candidates_GetCandidates_Handler,
+		},
+		{
+			MethodName: "GetOperations",
+			Handler:    _Candidates_GetOperations_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
