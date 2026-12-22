@@ -9,7 +9,7 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - postgres-data:/var/lib/postgresql/data  
+      - postgres-data:/var/lib/postgresql  
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ids -d postgres']
       interval: 5s
@@ -109,6 +109,7 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
+
   tempo:
     container_name: tempo    
     image: grafana/tempo:2.7.2
@@ -162,5 +163,6 @@ services:
       - GF_FEATURE_TOGGLES_ENABLE=traceqlEditor traceQLStreaming metricsSummary
     ports:
       - '3001:3000'
+      
 volumes:
   postgres-data:

@@ -3,6 +3,9 @@ package json_pkg
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+
+	"github.com/rs/zerolog/log"
 )
 
 type FlexString string
@@ -30,11 +33,13 @@ func (f *FlexString) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-func PrintJson(row any) {
+func PrintJson(name string, row any) {
 	data, err := json.MarshalIndent(row, "", "  ")
 	if err != nil {
-		fmt.Println(row)
+		log.Error().Err(err).Msg("MarshalIndent")
 	}
-
-	fmt.Println(string(data))
+	err = os.WriteFile(fmt.Sprintf("./json/%s.json", name), data, 0644)
+	if err != nil {
+		log.Error().Err(err).Msg("WriteFile")
+	}
 }

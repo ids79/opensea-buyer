@@ -615,20 +615,25 @@ func (c *Client) openWallet(walletAddress string) error {
 		"keystore",
 	)
 
-	ks := keystore.NewKeyStore(
+	c.ks = keystore.NewKeyStore(
 		keyDir,
 		keystore.StandardScryptN,
 		keystore.StandardScryptP,
 	)
 
-	accountsList := ks.Accounts()
+	accountsList := c.ks.Accounts()
 	if len(accountsList) == 0 {
 		return errors.New("wallet not found")
 	}
 
-	address := accountsList[0].Address.Hex()
-	if address != walletAddress {
-		return fmt.Errorf("wallet address mismatch: expected %s, got %s", walletAddress, address)
+	for _, acc := range accountsList {
+		if acc.Address.Hex() == walletAddress {
+			c.account = acc
+		}
+	}
+
+	if c.account.Address.Hex() != walletAddress {
+		return fmt.Errorf("wallet address %s is not found in key store", walletAddress)
 	}
 
 	fmt.Print("Keystore password: ")
@@ -641,16 +646,12 @@ func (c *Client) openWallet(walletAddress string) error {
 		return fmt.Errorf("ReadPassword: %w", err)
 	}
 
-	err = ks.Unlock(accountsList[0], string(password))
+	err = c.ks.Unlock(c.account, string(password))
 	if err != nil {
 		return fmt.Errorf("failed to unlock/lock wallet: %w", err)
 	}
 
 	clear(password)
-
-	c.ks = ks
-	c.account = accountsList[0]
-
 	return nil
 }
 
