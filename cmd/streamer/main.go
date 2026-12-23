@@ -37,7 +37,6 @@ func main() {
 
 		return
 	}
-
 	redisClient := redis.New(rLib)
 
 	// Filter

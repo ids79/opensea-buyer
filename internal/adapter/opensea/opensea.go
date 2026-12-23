@@ -260,7 +260,7 @@ func (c *Client) FulfillListing(ctx context.Context, candidate *domain.Candanate
 	if err != nil {
 		return domain.BuyTransaction{}, fmt.Errorf("order calldata buy: %w", err)
 	}
-	json_pkg.PrintJson(candidate.NFTID, tx)
+	go json_pkg.PrintJson(candidate.NFTID, candidate.OrderHashListing, tx)
 	return domain.BuyTransaction{
 		Chain: tx.Chain,
 		To:    common.HexToAddress(tx.To),
@@ -299,7 +299,7 @@ func (c *Client) FulfillOffer(ctx context.Context, candidate *domain.CandanateEV
 	if err != nil {
 		return domain.SellTransaction{}, fmt.Errorf("get sell nft: %w", err)
 	}
-	json_pkg.PrintJson(candidate.NFTID, tx)
+	go json_pkg.PrintJson(candidate.NFTID, candidate.OrderHashOffer, tx)
 	conduitKey, err := parse.ParseBytes32(string(tx.InputData.FulfillerConduitKey))
 	if err != nil && !errors.Is(err, parse.ErrByte32IsEmpty) {
 		return domain.SellTransaction{}, fmt.Errorf("parse conduitKey sel: %w", err)
