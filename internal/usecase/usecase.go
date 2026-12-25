@@ -28,6 +28,7 @@ type Redis interface {
 
 type Kafka interface {
 	Produce(ctx context.Context, events ...domain.KafkaEvent) error
+	UseProducerEnabled() bool
 }
 
 type Postgres interface {
@@ -82,7 +83,7 @@ func GetUsecases(osClient *opensea.Client,
 	manager := NewManager(postgres, redisClient, kafkaProducer)
 
 	// Buyer uscase
-	buyer := NewBuyer(osClient, evmClient, postgres, filter, m)
+	buyer := NewBuyer(osClient, evmClient, kafkaProducer, postgres, filter, m)
 
 	// Listings uscase
 	listings := NewListings(redisClient, kafkaProducer, filter)

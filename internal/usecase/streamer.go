@@ -108,7 +108,13 @@ func (s *Streamer) SavePrice(ctx context.Context, offer domain.StreamEvent) {
 	prices := s.redis.GetValues(ctx, s.getKeys())
 	s.formingKeyVals(prices)
 
-	err := s.redis.SetValues(ctx, s.keyVals, time.Hour*24*5)
+	expirationTime, err := time.ParseInLocation(time.RFC3339, offer.Payload.ExpirationDate, time.UTC)
+	if err != nil {
+		fmt.Println(offer.EventType)
+		expirationTime = time.Now().Add(1 * time.Minute)
+	}
+
+	err = s.redis.SetValues(ctx, s.keyVals, time.Until(expirationTime))
 	if err != nil {
 		log.Warn().Err(err).Msg("usecase SavePrice: redis SetValue")
 	}

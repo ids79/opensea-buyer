@@ -72,7 +72,9 @@ func (r *Redis) SetValues(ctx context.Context, keyVals []string, ttl time.Durati
 	}
 
 	pipe := r.redis.TxPipeline()
-
+	if ttl <= r.redis.Expiration {
+		ttl = r.redis.Expiration
+	}
 	for _, kv := range keyVals {
 		k, _, _ := strings.Cut(kv, ":")
 		pipe.Set(ctx, k, kv, ttl)

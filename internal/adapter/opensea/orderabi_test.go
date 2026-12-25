@@ -528,27 +528,7 @@ func Test_GetSellNFT_ResolvesCriteriaBasedIdentifierFromCriteriaResolvers(t *tes
       }
     ],
     "fulfillerConduitKey": "",
-    "recipient": "0x920c883A4f0800F0580459a3295Ee67B505DdE47",
-    "parameters": {
-      "considerationToken": "",
-      "considerationIdentifier": "",
-      "considerationAmount": "",
-      "offerer": "",
-      "zone": "",
-      "offerToken": "",
-      "offerIdentifier": "",
-      "offerAmount": "",
-      "basicOrderType": 0,
-      "startTime": "",
-      "endTime": "",
-      "zoneHash": "",
-      "salt": "",
-      "offererConduitKey": "",
-      "fulfillerConduitKey": "",
-      "totalOriginalAdditionalRecipients": "",
-      "additionalRecipients": null,
-      "signature": ""
-    }
+    "recipient": "0x920c883A4f0800F0580459a3295Ee67B505DdE47"
   }
 }`
 
@@ -640,27 +620,7 @@ func Test_GetSellNFT_ResolvesCriteriaBasedIdentifier_PlainFulfillAdvancedOrder(t
       }
     ],
     "fulfillerConduitKey": "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000",
-    "recipient": "0x920c883A4f0800F0580459a3295Ee67B505DdE47",
-    "parameters": {
-      "considerationToken": "",
-      "considerationIdentifier": "",
-      "considerationAmount": "",
-      "offerer": "",
-      "zone": "",
-      "offerToken": "",
-      "offerIdentifier": "",
-      "offerAmount": "",
-      "basicOrderType": 0,
-      "startTime": "",
-      "endTime": "",
-      "zoneHash": "",
-      "salt": "",
-      "offererConduitKey": "",
-      "fulfillerConduitKey": "",
-      "totalOriginalAdditionalRecipients": "",
-      "additionalRecipients": null,
-      "signature": ""
-    }
+    "recipient": "0x920c883A4f0800F0580459a3295Ee67B505DdE47"
   }
 }`
 		standardConduitKey = "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000"
@@ -684,10 +644,13 @@ func Test_GetSellNFT_ResolvesCriteriaBasedIdentifier_PlainFulfillAdvancedOrder(t
 	require.NoError(t, err)
 	require.Equal(t, parsed.Methods["fulfillAdvancedOrder"].ID, data[:4])
 
-	conduitKey, err := parse.ParseBytes32(string(tx.InputData.FulfillerConduitKey))
-	require.NoError(t, err)
-
 	wantConduitKey, err := parse.ParseBytes32(standardConduitKey)
 	require.NoError(t, err)
-	require.Equal(t, wantConduitKey, conduitKey)
+
+	method := parsed.Methods["fulfillAdvancedOrder"]
+	args, err := method.Inputs.Unpack(data[4:])
+	require.NoError(t, err)
+	gotFulfillerConduitKey, ok := args[2].([32]byte)
+	require.True(t, ok)
+	require.Equal(t, wantConduitKey, gotFulfillerConduitKey)
 }

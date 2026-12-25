@@ -2,10 +2,7 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
-
-	"github.com/rs/zerolog/log"
 
 	"opensea-buyer/internal/domain"
 	"opensea-buyer/pkg/parse"
@@ -40,25 +37,6 @@ func (o *Offers) CheckOffer(ctx context.Context, offer domain.StreamEvent) bool 
 	keys := []string{nft, offer.Payload.Collection.Slug}
 
 	return o.OfferPriceIsMore(ctx, valueOffer, keys)
-}
-
-func (o *Offers) SafeOffer(ctx context.Context, offer domain.StreamEvent) {
-	value, err := json.Marshal(offer)
-	if err != nil {
-		log.Warn().Err(err).Msg("usecase SafeOffers: json encode")
-
-		return
-	}
-
-	nft := strings.Replace(offer.Payload.Item.NFTID, "ethereum/", "", 1)
-	event := domain.KafkaEvent{Topic: "offers", Key: []byte(nft), Value: value}
-
-	err = o.kafka.Produce(ctx, event)
-	if err != nil {
-		log.Warn().Err(err).Msg("usecase SafeOffers: jkafka.Produce")
-
-		return
-	}
 }
 
 func (o *Offers) OfferPriceIsMore(ctx context.Context, offerPrice string, keys []string) bool {

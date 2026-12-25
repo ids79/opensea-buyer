@@ -2,22 +2,25 @@ package redis
 
 import (
 	"context"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/rs/zerolog/log"
 )
 
 type Config struct {
-	Addr     string `envconfig:"REDIS_ADDR"     required:"true"`
-	Password string `envconfig:"REDIS_PASSWORD"`
-	DB       int    `default:"0"                envconfig:"REDIS_DB"`
-	BachSize int    `default:"100"              envconfig:"REDIS_BACH_SIZE"`
+	Addr       string        `envconfig:"REDIS_ADDR"     required:"true"`
+	Password   string        `envconfig:"REDIS_PASSWORD"`
+	DB         int           `default:"0"                envconfig:"REDIS_DB"`
+	BachSize   int           `default:"100"              envconfig:"REDIS_BACH_SIZE"`
+	Expiration time.Duration `default:"7d"               envconfig:"REDIS_EXPIRATION"`
 }
 
 type Client struct {
 	*redis.Client
 
-	BachSize int
+	BachSize   int
+	Expiration time.Duration
 }
 
 func New(ctx context.Context, c Config) (*Client, error) {
@@ -32,7 +35,7 @@ func New(ctx context.Context, c Config) (*Client, error) {
 		return nil, err
 	}
 
-	return &Client{Client: client, BachSize: c.BachSize}, nil
+	return &Client{Client: client, BachSize: c.BachSize, Expiration: c.Expiration}, nil
 }
 
 func (c *Client) Close() {

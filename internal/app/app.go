@@ -95,10 +95,6 @@ func listingsUscases(ctx context.Context,
 						log.Warn().Err(err).Msg("BuyByListing")
 					}
 				}()
-
-				if conf.KafkaProducer.UseProducer {
-					usecases.Listings.SafeListing(ctx, listing)
-				}
 			}
 
 			if conf.SavePriceListing {
@@ -133,9 +129,6 @@ func offersUscases(ctx context.Context,
 					}
 				}()
 
-				if conf.KafkaProducer.UseProducer {
-					usecases.Offers.SafeOffer(ctx, offer)
-				}
 			}
 
 			usecases.Streamer.SavePrice(ctx, offer)

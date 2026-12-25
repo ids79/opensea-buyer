@@ -17,12 +17,12 @@ func NewBuyer() *Buyer {
 		Name:    "buy_duration_seconds",
 		Help:    "Duration of buy nft in seconds",
 		Buckets: buckets,
-	}, []string{})
+	}, []string{"operation"})
 	prometheus.MustRegister(m.duration)
 
 	return m
 }
 
-func (m *Buyer) Duration(startTime time.Time) {
-	m.duration.WithLabelValues().Observe(time.Since(startTime).Seconds())
+func (m *Buyer) Duration(operation string, startTime time.Time) {
+	m.duration.WithLabelValues(operation).Observe(time.Since(startTime).Seconds())
 }

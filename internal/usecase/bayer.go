@@ -2,11 +2,12 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
@@ -24,24 +25,24 @@ import (
 )
 
 type Buyer struct {
-	Filter    *domain.Filter
-	OS        OpenSeaClient
-	surClient atomic.Int32
-	EVM       EVMClient
-	postgres  Postgres
-	metrics   *metrics.Buyer
+	Filter   *domain.Filter
+	OS       OpenSeaClient
+	EVM      EVMClient
+	kafka    Kafka
+	postgres Postgres
+	metrics  *metrics.Buyer
 }
 
-func NewBuyer(os OpenSeaClient, evm EVMClient,
+func NewBuyer(os OpenSeaClient, evm EVMClient, kafka Kafka,
 	postgres Postgres, filter *domain.Filter, m *metrics.Buyer,
 ) *Buyer {
 	return &Buyer{
-		Filter:    filter,
-		OS:        os,
-		surClient: atomic.Int32{},
-		EVM:       evm,
-		postgres:  postgres,
-		metrics:   m,
+		Filter:   filter,
+		OS:       os,
+		EVM:      evm,
+		kafka:    kafka,
+		postgres: postgres,
+		metrics:  m,
 	}
 }
 
@@ -58,6 +59,9 @@ func (b *Buyer) TryToBuyNFT(ctx context.Context, event *domain.StreamEvent) erro
 }
 
 func (b *Buyer) BuyByListing(ctx context.Context, l *domain.StreamEvent) error {
+	now := time.Now()
+	defer b.metrics.Duration("get_best_offer", now)
+
 	contract, Identifier, err := domain.ParseNFTID(l.Payload.Item.NFTID)
 	if err != nil {
 		return fmt.Errorf("parse nftid: %w", err)
@@ -102,6 +106,8 @@ func (b *Buyer) BuyByListing(ctx context.Context, l *domain.StreamEvent) error {
 		candidate.Identifier = Identifier
 	}
 
+	b.produceBrokerEvent(ctx, l, "listings")
+
 	return b.BuyForCandidate(ctx, candidate, true)
 }
 
@@ -136,6 +142,8 @@ func (b *Buyer) BuyByOffer(ctx context.Context, o *domain.StreamEvent) error {
 	candidate.ValueOffer = ValueOfferBig.String()
 	candidate.Profit = profitBig
 	candidate.BuilderTip = b.EVM.GetBuilderTipWei(profitBig)
+
+	b.produceBrokerEvent(ctx, o, "offers")
 
 	return b.BuyForCandidate(ctx, candidate, true)
 }
@@ -193,7 +201,7 @@ func (b *Buyer) BuyForCandidate(ctx context.Context, c *domain.CandanateEVM, blo
 
 	b.rectipt(ctx, c, hash, receipt, c.BuilderTip)
 
-	b.metrics.Duration(now)
+	b.metrics.Duration("buy_nft", now)
 	log.Info().
 		Str("trace_id", trace.SpanContextFromContext(ctx).TraceID().String()).
 		Msg("delay=" + time.Since(now).String())
@@ -259,9 +267,6 @@ func (b *Buyer) rectipt(ctx context.Context, c *domain.CandanateEVM, hash common
 }
 
 func (b *Buyer) saveOperation(ctx context.Context, c *domain.CandanateEVM, receipt *types.Receipt, builderTip *big.Int) {
-	ctx, span := tracer.Start(ctx, "saveOperation")
-	defer span.End()
-
 	gasTotal := big.NewInt(0)
 	if builderTip == nil {
 		builderTip = big.NewInt(0)
@@ -311,5 +316,28 @@ func (b *Buyer) saveOperation(ctx context.Context, c *domain.CandanateEVM, recei
 	})
 	if err != nil {
 		log.Error().Err(err).Msg("postgres: transaction.Wrap")
+	}
+}
+
+func (b *Buyer) produceBrokerEvent(ctx context.Context, listing *domain.StreamEvent, topic string) {
+	if !b.kafka.UseProducerEnabled() {
+		return
+	}
+
+	value, err := json.Marshal(listing)
+	if err != nil {
+		log.Warn().Err(err).Msg("produceBrokerEvent: " + topic + ": json encode")
+
+		return
+	}
+
+	nft := strings.Replace(listing.Payload.Item.NFTID, "ethereum/", "", 1)
+	event := domain.KafkaEvent{Topic: topic, Key: []byte(nft), Value: value}
+
+	err = b.kafka.Produce(ctx, event)
+	if err != nil {
+		log.Warn().Err(err).Msg("produceBrokerEvent: " + topic + ": kafka.Produce")
+
+		return
 	}
 }

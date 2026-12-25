@@ -19,8 +19,9 @@ type Config struct {
 }
 
 type Producer struct {
-	writer  *kafka.Writer
-	metrics *metrics.Process
+	writer      *kafka.Writer
+	metrics     *metrics.Process
+	UseProducer bool
 }
 
 func New(c Config, m *metrics.Process) *Producer {
@@ -32,14 +33,18 @@ func New(c Config, m *metrics.Process) *Producer {
 	}
 
 	return &Producer{
-		writer:  w,
-		metrics: m,
+		writer:      w,
+		metrics:     m,
+		UseProducer: c.UseProducer,
 	}
+}
+
+func (p *Producer) UseProducerEnabled() bool {
+	return p.UseProducer
 }
 
 func (p *Producer) Produce(ctx context.Context, events ...domain.KafkaEvent) error {
 	const produce = "produce"
-
 	defer p.metrics.Duration(produce, time.Now())
 
 	msgs := make([]kafka.Message, 0, len(events))
